@@ -1,0 +1,4 @@
+services:
+  backend:
+    healthcheck:
+      disable: true
