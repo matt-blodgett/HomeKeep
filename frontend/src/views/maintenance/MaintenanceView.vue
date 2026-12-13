@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 
-import { apiRequest } from './api'
-import { formatTimestamp, isItem, itemsPath, maintenanceError, readRecord, readRecords } from './maintenance'
-import type { ItemInput, MaintenanceItem } from './maintenance'
-import MaintenanceHistory from './MaintenanceHistory.vue'
+import { apiRequest } from '../../api.ts'
+import { formatTimestamp, isItem, itemsPath, maintenanceError, readRecord, readRecords } from './maintenance.ts'
+import type { ItemInput, MaintenanceItem } from './maintenance.ts'
+import MaintenanceHistory from './maintenance/MaintenanceHistory.vue'
 
 const categories = ['Car', 'House', 'General', 'Garden', 'Appliances']
 const frequencies = ['Daily', 'Weekly', 'Biweekly', 'Monthly', 'Quarterly', 'Yearly']

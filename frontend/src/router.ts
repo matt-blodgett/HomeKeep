@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import HomeView from './HomeView.vue'
-import LandingView from './LandingView.vue'
+import HomeView from './views/HomeView.vue'
+import LandingView from './views/LandingView.vue'
 
-import Error404 from './Error404.vue'
+import Error404 from './views/Error404.vue'
 
-const accountView = () => import('./AccountView.vue')
+const accountView = () => import('./views/AccountView.vue')
 
 import LandingLayout from './layouts/LandingLayout.vue'
 import MainLayout from './layouts/MainLayout.vue'

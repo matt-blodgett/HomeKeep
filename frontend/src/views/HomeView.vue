@@ -2,8 +2,8 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { ApiError, apiRequest, tokenStorageKey } from './api'
-import MaintenanceView from './MaintenanceView.vue'
+import { ApiError, apiRequest, tokenStorageKey } from '../api.ts'
+import MaintenanceView from './maintenance/MaintenanceView.vue'
 
 const props = defineProps<{ page: 'login' | 'signup' | 'app' }>()
 const router = useRouter()

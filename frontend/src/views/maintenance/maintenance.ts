@@ -1,5 +1,5 @@
-import { ApiError } from './api'
-import { router } from './router'
+import { ApiError } from '../../api'
+import { router } from '../../router'
 
 export const itemsPath = '/api/maintenance-items'
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 
-import { apiRequest } from './api'
+import { apiRequest } from '../../api'
 import { formatTimestamp, isLog, itemsPath, maintenanceError, readRecord, readRecords } from './maintenance'
 import type { MaintenanceLog } from './maintenance'
 
