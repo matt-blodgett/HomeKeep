@@ -1,4 +1,5 @@
 import { ApiError } from './api'
+import { router } from './router'
 
 export const itemsPath = '/api/maintenance-items'
 
@@ -61,7 +62,11 @@ export function formatTimestamp(value: string): string {
 
 export function maintenanceError(error: unknown, message: string): string {
   if (error instanceof ApiError && error.status === 401) {
-    window.location.replace('/login')
+    if (router.currentRoute.value.name === 'app') {
+      void router.replace({ name: 'login' }).catch((navigationError: unknown) => {
+        console.error('HomeKeep sign-in redirect failed:', navigationError)
+      })
+    }
     return 'Your session ended. Sign in to continue.'
   }
   console.error('HomeKeep maintenance request failed:', error)

@@ -20,9 +20,13 @@ The home screen shows the API connection status and, when available, the API ver
 
 Keep `--build` after changing source or dependencies so Compose uses the updated images. Run `docker compose down` to stop and remove the containers.
 
+The frontend includes [Quasar](https://quasar.dev/) through its [Vite plugin](https://quasar.dev/start/vite-plugin), so you can use components like `<q-btn>` directly in Vue templates. Account screens use Quasar forms, inputs, buttons, and status banners; maintenance screens still use native controls. Keep using the existing Vite commands; Quasar CLI is not required.
+
 ## Accounts and profiles
 
-From the home page, create an account with an email address, a display name, and a password of at least 12 characters. Creating an account or signing in opens the maintenance dashboard at `/app`. You can also see your email, update your display name, or sign out from the dashboard.
+Vue Router serves the home page at `/`, sign-in at `/login`, sign-up at `/signup`, and the maintenance dashboard at `/app`. Opening the dashboard without a valid session sends you to sign-in. Creating an account or signing in opens the dashboard, where you can see your email, update your display name, or sign out. To create an account, enter an email address, a display name, and a password of at least 12 characters.
+
+When hosting the built frontend outside Vite, serve `index.html` for client-side routes so direct links and refreshes work. Continue routing `/api` requests to FastAPI.
 
 Sign-up and login return a signed JWT. The browser keeps it in local storage across browser restarts and sends it as `Authorization: Bearer <token>`. Tokens expire after seven days, and signing out revokes the current token on the server.
 
