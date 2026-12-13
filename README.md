@@ -16,7 +16,7 @@ docker compose up
 - Interactive API docs: <http://localhost:5173/api/docs>
 - API health endpoint: <http://localhost:5173/api/health>
 
-The web app shows the API connection status. Only the frontend publishes a host port. Vite forwards browser requests under `/api` to FastAPI on the Compose network, so the frontend can use relative URLs instead of configuring CORS. This setup is for local development.
+The home screen shows the API connection status and, when available, the API version in the top-right corner. Only the frontend publishes a host port. Vite forwards browser requests under `/api` to FastAPI on the Compose network, so the frontend can use relative URLs instead of configuring CORS. This setup is for local development.
 
 After changing source or dependencies, run `docker compose up --build` to rebuild the images. Run `docker compose down` to stop and remove the containers.
 

@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 
 const apiStatus = ref<'checking' | 'connected' | 'unavailable'>('checking')
+const apiVersion = ref<string>()
 
 onMounted(async () => {
   try {
@@ -26,11 +27,38 @@ onMounted(async () => {
     apiStatus.value = 'unavailable'
   }
 })
+
+onMounted(async () => {
+  try {
+    const response = await fetch('/api/version')
+    if (!response.ok) {
+      throw new Error(`Version request returned HTTP ${response.status}`)
+    }
+
+    const result: unknown = await response.json()
+    if (
+      typeof result !== 'object' ||
+      result === null ||
+      !('version' in result) ||
+      typeof result.version !== 'string' ||
+      !result.version.trim()
+    ) {
+      throw new Error('Unexpected version response')
+    }
+
+    apiVersion.value = result.version.trim()
+  } catch (error) {
+    console.error('HomeKeep API version request failed:', error)
+  }
+})
 </script>
 
 <template>
   <main>
-    <h1>HomeKeep</h1>
+    <header>
+      <h1>HomeKeep</h1>
+      <small v-if="apiVersion" class="version" title="API version">v{{ apiVersion }}</small>
+    </header>
     <p>Your home, organized.</p>
     <p role="status">
       <template v-if="apiStatus === 'checking'">Checking the API connection...</template>
@@ -58,9 +86,20 @@ main {
   background: white;
 }
 
+header {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 0.5rem 1rem;
+}
+
 h1 {
   margin: 0;
   font-size: clamp(2.5rem, 8vw, 4rem);
   line-height: 1.1;
+}
+
+.version {
+  margin-inline-start: auto;
+  color: #526257;
 }
 </style>
