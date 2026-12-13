@@ -1,23 +1,24 @@
+import time
 import hashlib
-import os
 import secrets
-import sqlite3
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
 from dataclasses import dataclass
-from pathlib import Path
-from time import time
 from typing import Annotated, Literal
 
+import sqlite3
+
 import jwt
+from jwt.exceptions import InvalidTokenError
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jwt.exceptions import InvalidTokenError
 from pydantic import BaseModel, EmailStr, StringConstraints
 from pwdlib import PasswordHash
 
+from app.dependencies import no_store, require_json
+from app.database import db
 
-AUTH_PATH = "/api/auth"
+
+API_PATH_AUTH = "/api/auth"
 SESSION_SECONDS = 60 * 60 * 6  # 6 hours
 JWT_ALGORITHM = "HS256"
 JWT_ISSUER = "homekeep"
@@ -54,22 +55,11 @@ class TokenResponse(BaseModel):
 
 @dataclass(frozen=True)
 class AuthConfig:
-    database: Path
     signing_key: bytes
 
 
-@contextmanager
-def connect(database: Path) -> Iterator[sqlite3.Connection]:
-    with closing(sqlite3.connect(database)) as connection, connection:
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        yield connection
-
-
 def initialize_auth() -> AuthConfig:
-    default_path = Path(__file__).with_name("homekeep.sqlite3")
-    database = Path(os.environ.get("HOMEKEEP_DB_PATH", default_path))
-    with connect(database) as connection:
+    with db.connect() as connection:
         connection.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -97,22 +87,11 @@ def initialize_auth() -> AuthConfig:
         key = connection.execute("SELECT secret FROM jwt_signing_key WHERE id = 1").fetchone()
         if key is None:
             raise RuntimeError("Could not load the JWT signing key.")
-    return AuthConfig(database, key["secret"])
+    return AuthConfig(key["secret"])
 
 
 def get_auth_config(request: Request) -> AuthConfig:
     return request.app.state.auth_config
-
-
-def no_store(response: Response) -> None:
-    response.headers["Cache-Control"] = "no-store"
-
-
-def require_json(request: Request) -> None:
-    # Cross-origin forms cannot send JSON, and the API does not allow CORS.
-    media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
-    if media_type != "application/json":
-        raise HTTPException(status_code=415, detail="Expected application/json.")
 
 
 def session_digest(token: str) -> str:
@@ -125,7 +104,7 @@ def create_session(
     signing_key: bytes,
     previous: HTTPAuthorizationCredentials | None,
 ) -> TokenResponse:
-    now = int(time())
+    now = int(time.time())
     expires_at = now + SESSION_SECONDS
     token = jwt.encode(
         {
@@ -182,7 +161,7 @@ def get_current_user(
         FROM users JOIN sessions ON sessions.user_id = users.id
         WHERE users.id = ? AND sessions.token_hash = ? AND sessions.expires_at > ?
         """,
-        (subject, session_digest(token), int(time())),
+        (subject, session_digest(token), int(time.time())),
     ).fetchone()
     if user is None:
         raise sign_in_required()
@@ -203,7 +182,7 @@ def require_bearer(bearer: OptionalBearer) -> str:
 
 Auth = Annotated[AuthConfig, Depends(get_auth_config)]
 BearerToken = Annotated[str, Depends(require_bearer)]
-router = APIRouter(prefix=AUTH_PATH, tags=["accounts"], dependencies=[Depends(no_store)])
+router = APIRouter(prefix=API_PATH_AUTH, tags=["accounts"], dependencies=[Depends(no_store)])
 
 
 @router.post(
@@ -216,16 +195,18 @@ def signup(
 ) -> TokenResponse:
     email = registration.email
     password_hash = password_hasher.hash(registration.password)
-    with connect(auth.database) as connection:
+    with db.connect() as connection:
         user = connection.execute(
             """
-            INSERT INTO users (email, email_key, display_name, password_hash) VALUES (?, ?, ?, ?)
+            INSERT INTO users (email, email_key, display_name, password_hash)
+            VALUES
+            (?, ?, ?, ?)
             ON CONFLICT(email_key) DO NOTHING RETURNING id
             """,
             (email, email.casefold(), registration.display_name, password_hash),
         ).fetchone()
         if user is None:
-            raise HTTPException(status_code=409, detail="An account already uses this email.")
+            raise HTTPException(status_code=409, detail="This email is already registered.")
         return create_session(connection, user["id"], auth.signing_key, bearer)
 
 
@@ -235,7 +216,7 @@ def login(
     auth: Auth,
     bearer: OptionalBearer,
 ) -> TokenResponse:
-    with connect(auth.database) as connection:
+    with db.connect() as connection:
         user = connection.execute(
             "SELECT id, password_hash FROM users WHERE email_key = ?",
             (credentials.email.casefold(),),
@@ -249,20 +230,20 @@ def login(
 @router.post("/logout", status_code=204)
 def logout(auth: Auth, token: BearerToken) -> None:
     verify_token(token, auth.signing_key)
-    with connect(auth.database) as connection:
+    with db.connect() as connection:
         connection.execute("DELETE FROM sessions WHERE token_hash = ?", (session_digest(token),))
 
 
 @router.get("/profile")
 def get_profile(auth: Auth, token: BearerToken) -> Profile:
-    with connect(auth.database) as connection:
+    with db.connect() as connection:
         user = get_current_user(connection, token, auth.signing_key)
     return Profile(display_name=user["display_name"], email=user["email"])
 
 
 @router.patch("/profile", dependencies=[Depends(require_json)])
 def update_profile(profile: ProfileUpdate, auth: Auth, token: BearerToken) -> Profile:
-    with connect(auth.database) as connection:
+    with db.connect() as connection:
         user = get_current_user(connection, token, auth.signing_key)
         connection.execute(
             "UPDATE users SET display_name = ? WHERE id = ?",

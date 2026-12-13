@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
+import { ApiError, apiRequest, tokenStorageKey } from './api'
+import MaintenanceView from './MaintenanceView.vue'
+
 const props = defineProps<{ page: 'login' | 'signup' | 'app' }>()
-const tokenStorageKey = 'homekeep.access_token'
 
 type AuthEndpoint = 'profile' | 'login' | 'signup' | 'logout'
 
 interface Profile {
   display_name: string
   email: string
-}
-
-class AuthError extends Error {
-  constructor(readonly status: number) {
-    super(`Account request returned HTTP ${status}`)
-  }
 }
 
 const profile = ref<Profile>()
@@ -26,23 +22,12 @@ const busy = ref(false)
 const errorMessage = ref('')
 const notice = ref('')
 
-async function authRequest(path: AuthEndpoint, method = 'GET', body?: object): Promise<Response> {
-  const token = window.localStorage.getItem(tokenStorageKey)
-  const headers = new Headers()
-  if (token) headers.set('Authorization', `Bearer ${token}`)
-  if (body !== undefined) headers.set('Content-Type', 'application/json')
-  const response = await fetch(`/api/auth/${path}`, {
+function authRequest(path: AuthEndpoint, method = 'GET', body?: object): Promise<Response> {
+  return apiRequest(`/api/auth/${path}`, {
     method,
-    headers,
-    body: JSON.stringify(body),
+    body,
+    session: path === 'profile' ? 'protected' : path === 'logout' ? 'logout' : 'credentials',
   })
-  const sessionEnded = (path === 'profile' && response.status === 401)
-    || (path === 'logout' && (response.ok || response.status === 401))
-  if (token && sessionEnded && window.localStorage.getItem(tokenStorageKey) === token) {
-    window.localStorage.removeItem(tokenStorageKey)
-  }
-  if (!response.ok) throw new AuthError(response.status)
-  return response
 }
 
 async function storeToken(response: Response) {
@@ -79,7 +64,7 @@ async function setProfile(response: Response) {
 }
 
 function isAuthError(error: unknown, status: number) {
-  return error instanceof AuthError && error.status === status
+  return error instanceof ApiError && error.status === status
 }
 
 function showRequestError(error: unknown, message: string) {
@@ -201,7 +186,8 @@ async function signOut() {
     <h2 id="account-title">Home dashboard</h2>
     <p v-if="checkingProfile" role="status">Checking your session...</p>
     <template v-else-if="profile">
-      <p>Welcome, {{ profile.display_name }}. Your HomeKeep workspace will appear here.</p>
+      <p>Welcome, {{ profile.display_name }}.</p>
+      <MaintenanceView />
       <h3>Your profile</h3>
       <p><strong>Email:</strong> {{ profile.email }}</p>
       <form @submit.prevent="saveProfile">
