@@ -1,5 +1,11 @@
-*.code-workspace
+# Python caches / venvs
 __pycache__/
 .venv/
+
+# IDEs
+*.code-workspace
+.vscode/
+
+# Local database files
 *.sqlite3*
 /data
