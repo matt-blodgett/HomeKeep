@@ -26,5 +26,5 @@ volumes:
     driver: local
     driver_opts:
       type: none
-      device: "C:/Users/matt/Desktop/projects/HomeKeep/data"
+      device: "./data"
       o: bind
