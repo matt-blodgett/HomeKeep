@@ -1,4 +1,16 @@
 services:
   backend:
+    environment:
+      HOMEKEEP_DB_PATH: /data/homekeep.sqlite3
+    volumes:
+      - homekeep-data:/data
     healthcheck:
       disable: true
+
+volumes:
+  homekeep-data:
+    driver: local
+    driver_opts:
+      type: none
+      device: "C:/Users/matt/Desktop/projects/HomeKeep/data"
+      o: bind

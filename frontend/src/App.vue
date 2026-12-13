@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
+import AccountView from './AccountView.vue'
+
+const page = window.location.pathname.replace(/^\/|\/+$/g, '')
+const accountPage = page === 'app' || page === 'login' || page === 'signup' ? page : null
 const apiStatus = ref<'checking' | 'connected' | 'unavailable'>('checking')
 const apiVersion = ref<string>()
 
 onMounted(async () => {
+  if (accountPage) return
+
   try {
     const response = await fetch('/api/health')
     if (!response.ok) {
@@ -56,15 +62,22 @@ onMounted(async () => {
 <template>
   <main>
     <header>
-      <h1>HomeKeep</h1>
+      <h1><a v-if="accountPage" href="/">HomeKeep</a><template v-else>HomeKeep</template></h1>
       <small v-if="apiVersion" class="version" title="API version">v{{ apiVersion }}</small>
     </header>
-    <p>Your home, organized.</p>
-    <p role="status">
-      <template v-if="apiStatus === 'checking'">Checking the API connection...</template>
-      <template v-else-if="apiStatus === 'connected'">API connected.</template>
-      <template v-else>Could not reach the API. Check that the backend is running, then reload.</template>
-    </p>
+    <AccountView v-if="accountPage" :page="accountPage" />
+    <template v-else>
+      <p>Your home, organized.</p>
+      <nav aria-label="Account">
+        <a href="/login">Sign in</a>
+        <a href="/signup">Create an account</a>
+      </nav>
+      <p role="status">
+        <template v-if="apiStatus === 'checking'">Checking the API connection...</template>
+        <template v-else-if="apiStatus === 'connected'">API connected.</template>
+        <template v-else>Could not reach the API. Check that the backend is running, then reload.</template>
+      </p>
+    </template>
   </main>
 </template>
 
@@ -96,6 +109,21 @@ h1 {
   margin: 0;
   font-size: clamp(2.5rem, 8vw, 4rem);
   line-height: 1.1;
+}
+
+h1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+a {
+  color: #28553b;
 }
 
 .version {

@@ -20,9 +20,26 @@ The home screen shows the API connection status and, when available, the API ver
 
 After changing source or dependencies, run `docker compose up --build` to rebuild the images. Run `docker compose down` to stop and remove the containers.
 
-## Database and PWA
+## Accounts and profiles
 
-There is no database yet. SQLite is a good starting point for a single FastAPI service: no third container is needed, and a named Docker volume can keep the database file across container rebuilds. Revisit PostgreSQL if the app needs multiple backend replicas or more concurrent writes.
+From the home page, create an account with an email address, a display name, and a password of at least 12 characters. Creating an account or signing in takes you to `/app`, the placeholder dashboard. There you can see your email, update your display name, or sign out.
+
+Sign-up and login return a signed JWT. The browser keeps it in local storage across browser restarts and sends it as `Authorization: Bearer <token>`. Tokens expire after seven days, and signing out revokes the current token on the server.
+
+SQLite stores accounts, session records, and the signing key generated on first startup. Compose keeps the database in the `homekeep-data` volume across rebuilds and restarts; `docker compose down -v` removes the volume and deletes the accounts. When running FastAPI outside Compose, the database defaults to `backend/homekeep.sqlite3`; use `HOMEKEEP_DB_PATH` to choose another file. Keep the database and its backups private.
+
+The Compose setup is for local development. Before exposing this app publicly, serve the frontend and API on the same HTTPS origin, configure rate limits for sign-up and login, and add email verification and account recovery. Scripts running on the site's origin can read local storage, so protect against cross-site scripting and avoid untrusted scripts.
+
+### Test the account API
+
+From `backend`, in a Python virtual environment:
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m unittest -v
+```
+
+## PWA
 
 Add PWA features when there is a concrete installability or offline use case, so the service worker's caching behavior can be designed around it.
 

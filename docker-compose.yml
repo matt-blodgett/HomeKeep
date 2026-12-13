@@ -11,8 +11,20 @@ services:
 
   backend:
     build: ./backend
+    environment:
+      HOMEKEEP_DB_PATH: /data/homekeep.sqlite3
+    volumes:
+      - homekeep-data:/data
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
       interval: 3s
       timeout: 3s
       retries: 10
+
+volumes:
+  homekeep-data:
+    driver: local
+    driver_opts:
+      type: none
+      device: "C:/Users/matt/Desktop/projects/HomeKeep/data"
+      o: bind
