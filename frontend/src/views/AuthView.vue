@@ -173,6 +173,7 @@ onUnmounted(() => {
               :aria-describedby="page === 'signup' ? 'password-hint' : undefined"
               :autocomplete="page === 'signup' ? 'new-password' : 'current-password'"
               :minlength="page === 'signup' ? 12 : undefined"
+              @keyup.enter="page === 'signup' ? signUp() : signIn()"
             >
               <template v-if="page === 'signup'" #hint>
                 <span id="password-hint">Use at least 12 characters.</span>

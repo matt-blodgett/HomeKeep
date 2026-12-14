@@ -9,3 +9,6 @@ __pycache__/
 # Local database files
 *.sqlite3*
 /data
+
+# Environment files
+.env*
