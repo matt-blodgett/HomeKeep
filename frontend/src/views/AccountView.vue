@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
-import { ApiError, apiRequest } from '../api'
-import { profilePath, readProfile, useProfile } from '../useProfile'
+import { ApiError, apiClient } from '@/api'
+import { profilePath, readProfile, useProfile } from '@/useProfile'
 
 const { profile, loading, errorMessage, loadProfile, goToLogin } = useProfile()
 const displayName = ref('')
@@ -19,16 +19,19 @@ async function saveProfile() {
   errorMessage.value = ''
   notice.value = ''
   try {
-    profile.value = await readProfile(await apiRequest(profilePath, {
-      method: 'PATCH',
-      body: { display_name: displayName.value },
-    }))
+    const body = { display_name: displayName.value }
+    profile.value = await readProfile(await apiClient.patch(profilePath, body))
     notice.value = 'Profile saved.'
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
-      await goToLogin()
-    } else if (error instanceof ApiError && error.status === 422) {
-      errorMessage.value = 'Enter a display name between 1 and 80 characters.'
+    if (error instanceof ApiError) {
+      if (error.responseStatus === 401) {
+        await goToLogin()
+      } else if (error.responseStatus === 422) {
+        errorMessage.value = 'Enter a display name between 1 and 80 characters.'
+      } else {
+        console.error('HomeKeep profile update failed:', error)
+        errorMessage.value = 'Could not save your profile. Please try again.'
+      }
     } else {
       console.error('HomeKeep profile update failed:', error)
       errorMessage.value = 'Could not save your profile. Please try again.'
@@ -44,10 +47,10 @@ async function signOut() {
   errorMessage.value = ''
   notice.value = ''
   try {
-    await apiRequest('/api/auth/logout', { method: 'POST', session: 'logout' })
+    await apiClient.logout()
     await goToLogin()
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
+    if (error instanceof ApiError && error.responseStatus === 401) {
       await goToLogin()
     } else {
       console.error('HomeKeep sign-out failed:', error)

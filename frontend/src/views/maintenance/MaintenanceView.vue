@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 
-import { apiRequest } from '../../api.ts'
+import { apiClient } from '@/api'
 import { formatTimestamp, isItem, itemsPath, maintenanceError, readRecord, readRecords } from './maintenance.ts'
 import type { ItemInput, MaintenanceItem } from './maintenance.ts'
 import MaintenanceHistory from './MaintenanceHistory.vue'
@@ -23,7 +23,7 @@ async function loadItems() {
   loadFailed.value = false
   errorMessage.value = ''
   try {
-    items.value = await readRecords(await apiRequest(itemsPath), isItem)
+    items.value = await readRecords(await apiClient.get(itemsPath), isItem)
   } catch (error) {
     loadFailed.value = true
     errorMessage.value = maintenanceError(error, 'Could not load your maintenance items. Please try again.')
@@ -48,8 +48,8 @@ async function saveItem() {
   errorMessage.value = ''
   try {
     const response = id === undefined
-      ? await apiRequest(itemsPath, { method: 'POST', body })
-      : await apiRequest(`${itemsPath}/${id}`, { method: 'PUT', body })
+      ? await apiClient.post(itemsPath, body)
+      : await apiClient.put(`${itemsPath}/${id}`, body)
     const saved = await readRecord(response, isItem)
     items.value = id === undefined
       ? [saved, ...items.value]
@@ -67,7 +67,7 @@ async function deleteItem(item: MaintenanceItem) {
   busy.value = true
   errorMessage.value = ''
   try {
-    await apiRequest(`${itemsPath}/${item.id}`, { method: 'DELETE' })
+    await apiClient.delete(`${itemsPath}/${item.id}`)
     items.value = items.value.filter((entry) => entry.id !== item.id)
     if (selectedItem.value === item.id) selectedItem.value = undefined
     if (draft.value?.id === item.id) draft.value = undefined

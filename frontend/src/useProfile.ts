@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { ApiError, apiRequest, tokenStorageKey } from './api'
+import { ApiError, apiClient, TOKEN_STORAGE_KEY } from '@/api'
 
 export const profilePath = '/api/auth/profile'
 
@@ -35,9 +35,9 @@ export function useProfile() {
     loading.value = true
     errorMessage.value = ''
     try {
-      profile.value = await readProfile(await apiRequest(profilePath))
+      profile.value = await readProfile(await apiClient.get(profilePath))
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
+      if (error instanceof ApiError && error.response.status === 401) {
         await goToLogin()
       } else {
         console.error('HomeKeep profile request failed:', error)
@@ -53,7 +53,7 @@ export function useProfile() {
   }
 
   function refreshChangedSession(event: StorageEvent) {
-    if (event.storageArea === window.localStorage && (event.key === tokenStorageKey || event.key === null)) {
+    if (event.storageArea === window.localStorage && (event.key === TOKEN_STORAGE_KEY || event.key === null)) {
       window.location.reload()
     }
   }

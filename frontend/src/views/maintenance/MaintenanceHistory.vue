@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 
-import { apiRequest } from '../../api'
+import { apiClient } from '@/api'
 import { formatTimestamp, isLog, itemsPath, maintenanceError, readRecord, readRecords } from './maintenance'
 import type { MaintenanceLog } from './maintenance'
 
@@ -25,7 +25,7 @@ async function loadLogs() {
   loadFailed.value = false
   errorMessage.value = ''
   try {
-    logs.value = await readRecords(await apiRequest(logsPath), isLog)
+    logs.value = await readRecords(await apiClient.get(logsPath), isLog)
   } catch (error) {
     loadFailed.value = true
     errorMessage.value = maintenanceError(error, 'Could not load the log history. Please try again.')
@@ -60,8 +60,8 @@ async function saveLog() {
   const body = { description, completed_at: unchanged ? original.completed_at : date.toISOString() }
   try {
     const response = original
-      ? await apiRequest(`${logsPath}/${original.id}`, { method: 'PUT', body })
-      : await apiRequest(logsPath, { method: 'POST', body })
+      ? await apiClient.put(`${logsPath}/${original.id}`, body)
+      : await apiClient.post(logsPath, body)
     const saved = await readRecord(response, isLog)
     logs.value = [saved, ...logs.value.filter((log) => log.id !== saved.id)].sort(
       (a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at) || b.id - a.id,
@@ -79,7 +79,7 @@ async function deleteLog(log: MaintenanceLog) {
   busy.value = true
   errorMessage.value = ''
   try {
-    await apiRequest(`${logsPath}/${log.id}`, { method: 'DELETE' })
+    await apiClient.delete(`${logsPath}/${log.id}`)
     logs.value = logs.value.filter((entry) => entry.id !== log.id)
     if (draft.value?.original?.id === log.id) draft.value = undefined
   } catch (error) {

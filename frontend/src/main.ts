@@ -8,5 +8,5 @@ import { router } from './router'
 
 createApp(App)
   .use(router)
-  .use(Quasar, { config: { brand: { primary: '#28553b' } } })
+  .use(Quasar)
   .mount('#app')
