@@ -24,7 +24,7 @@ The frontend includes [Quasar](https://quasar.dev/) through its [Vite plugin](ht
 
 ## Accounts and profiles
 
-Vue Router serves the home page at `/`, sign-in at `/login`, sign-up at `/signup`, and the maintenance dashboard at `/app`. Opening the dashboard without a valid session sends you to sign-in. Creating an account or signing in opens the dashboard, where you can see your email, update your display name, or sign out. To create an account, enter an email address, a display name, and a password of at least 12 characters.
+Vue Router serves the landing page at `/`, sign-in at `/login`, and sign-up at `/signup`. Signing in with your email and password or creating an account opens the maintenance dashboard at `/app/home`. Select **Account** from the app menu to see your login email, edit your display name, or sign out at `/app/account`. The dashboard and account page both send you to sign-in if you don't have a valid session. To create an account, enter an email address, a display name, and a password of at least 12 characters.
 
 When hosting the built frontend outside Vite, serve `index.html` for client-side routes so direct links and refreshes work. Continue routing `/api` requests to FastAPI.
 

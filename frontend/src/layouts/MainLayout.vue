@@ -13,7 +13,7 @@ function toggleLeftDrawer () {
 
     <q-header bordered class="bg-primary text-white">
       <q-toolbar>
-        <q-btn dense flat round icon="menu" @click="toggleLeftDrawer" />
+        <q-btn dense flat round icon="menu" aria-label="Toggle navigation" @click="toggleLeftDrawer" />
 
         <q-toolbar-title>
           <q-avatar>
@@ -26,19 +26,19 @@ function toggleLeftDrawer () {
 
     <q-drawer show-if-above v-model="leftDrawerOpen" side="left" bordered>
       <q-list>
-        <q-item clickable v-ripple>
+        <q-item :to="{ name: 'home' }" clickable v-ripple>
           <q-item-section>
             Home
           </q-item-section>
         </q-item>
-        <q-item clickable v-ripple>
+        <q-item :to="{ name: 'account' }" clickable v-ripple>
           <q-item-section>
-            Login
+            Account
           </q-item-section>
         </q-item>
-        <q-item clickable v-ripple>
+        <q-item :to="{ name: 'logout' }" clickable v-ripple>
           <q-item-section>
-            Signup
+            Logout
           </q-item-section>
         </q-item>
       </q-list>
